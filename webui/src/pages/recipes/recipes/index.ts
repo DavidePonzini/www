@@ -72,6 +72,7 @@ import Kebab from './Kebab';
 import RotoliDiPolloConVerdure from './RotoliDiPolloConVerdure';
 import Hamburger from './Hamburger';
 import CacioPepe from './CacioPepe';
+import SpaghettiSoiaConPolloVerdure from './SpaghettiSoiaConPolloVerdure';
 
 // NOTE: only export RecipeComponent[] arrays here, otherwise the router will break.
 
@@ -89,6 +90,7 @@ export const primiPasta: RecipeComponent[] = [
     PastaPomodoroFrescoCrudo,
     PastaTonnoPrezzemoloLimone,
     PastaZuccaSalsiccia,
+    SpaghettiSoiaConPolloVerdure,
     TortelliniPannaProsciutto,
 ];
 export const primiRiso: RecipeComponent[] = [
