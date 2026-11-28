@@ -20,7 +20,7 @@ prod: stop
 	@tput cnorm
 
 dev: stop
-	export PORT=$(PORT) && docker compose --profile dev up --build
+	export PORT=$(PORT) && docker compose --profile dev up --build --watch
 	@tput cnorm
 
 logs:
