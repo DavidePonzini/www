@@ -61,12 +61,18 @@ services:
       - "3000:3000"
     profiles:
       - dev
-    # environment:
-    #   - CHOKIDAR_USEPOLLING=true
-    #   - WATCHPACK_POLLING=true
-    volumes:
-      - ./webui:/app
-      - /app/node_modules
+    develop:
+      watch:
+        - action: sync
+          path: ./webui/src
+          target: /app/src
+        - action: sync
+          path: ./webui/public
+          target: /app/public
+        - action: rebuild
+          path: ./webui/package.json
+        - action: rebuild
+          path: ./webui/package-lock.json
     stdin_open: true
     tty: true
 
