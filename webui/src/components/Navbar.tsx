@@ -1,3 +1,5 @@
+import PasswordButton from './PasswordButton';
+import { tr } from '../authLanguage';
 import { NavLink } from 'react-router-dom';
 import AppName from './AppName';
 import useAuth from '../hooks/useAuth';
@@ -48,7 +50,7 @@ function Navbar() {
                     <div className="navbar-text">
                         {isLoggedIn ? (
                             <>
-                                <span className="mx-1" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Your username">
+                                <span className="mx-1">
                                     <i className="fa-solid fa-user" />
                                     <span>{loadingUser ? 'Loading...' : userInfo?.username || 'Unknown'}</span>
                                 </span>
@@ -57,7 +59,8 @@ function Navbar() {
                                     <i className="fa fa-shield-alt text-danger mx-1" data-bs-toggle="tooltip" data-bs-placement="bottom" data-bs-title="Admin"></i>
                                 )}
 
-                                <button className="btn btn-outline-danger mx-1" type="button" onClick={logout}>
+                                <PasswordButton />
+                                <button className="btn btn-outline-danger mx-1" type="button" onClick={() => logout().catch(() => window.alert(tr('Logout failed. Please retry.', 'Disconnessione non riuscita. Riprova.')))}>
                                     Logout
                                 </button>
                             </>

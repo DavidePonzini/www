@@ -11,6 +11,7 @@ function Privacy() {
                 <p>
                     If you create an account, the site stores the username you provide, a password hash, and related
                     account flags needed to operate protected features such as the admin area.
+                    We record your username and the time of sign-in and sign-out events.
                 </p>
 
                 <h4 className="mt-4">How data is used</h4>

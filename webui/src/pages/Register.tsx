@@ -1,3 +1,4 @@
+import { language, tr } from '../authLanguage';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -21,7 +22,7 @@ function Register() {
 
         if (!username) {
             setIsUsernameValid(false);
-            setUsernameError('Please enter a username.');
+            setUsernameError(tr('Please enter a username.', 'Inserisci il nome utente.'));
             return false;
         }
 
@@ -35,37 +36,37 @@ function Register() {
 
         if (!password) {
             setIsPasswordValid(false);
-            setPasswordError('Please enter a password.');
+            setPasswordError(tr('Please enter a password.', 'Inserisci la password.'));
             return false;
         }
 
         if (password.length < 8) {
             setIsPasswordValid(false);
-            setPasswordError('Password must be at least 8 characters long.');
+            setPasswordError(tr('Password must be at least 8 characters long.', 'La password deve contenere almeno 8 caratteri.'));
             return false;
         }
 
         if (!/[A-Z]/.test(password)) {
             setIsPasswordValid(false);
-            setPasswordError('Password must contain at least one uppercase letter.');
+            setPasswordError(tr('Password must contain at least one uppercase letter.', 'La password deve contenere almeno una lettera maiuscola.'));
             return false;
         }
 
         if (!/[a-z]/.test(password)) {
             setIsPasswordValid(false);
-            setPasswordError('Password must contain at least one lowercase letter.');
+            setPasswordError(tr('Password must contain at least one lowercase letter.', 'La password deve contenere almeno una lettera minuscola.'));
             return false;
         }
 
         if (!/[0-9]/.test(password)) {
             setIsPasswordValid(false);
-            setPasswordError('Password must contain at least one number.');
+            setPasswordError(tr('Password must contain at least one number.', 'La password deve contenere almeno un numero.'));
             return false;
         }
 
         if (!/[!@#$%^&*(),.?":{}|<>]/.test(password)) {
             setIsPasswordValid(false);
-            setPasswordError('Password must contain at least one special character.');
+            setPasswordError(tr('Password must contain at least one special character.', 'La password deve contenere almeno un carattere speciale.'));
             return false;
         }
 
@@ -81,6 +82,7 @@ function Register() {
             const response = await fetch('/api/auth/register', {
                 method: 'POST',
                 headers: {
+                    'X-Language': language,
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
@@ -90,24 +92,23 @@ function Register() {
             });
 
             const data = await response.json();
-            console.log(data);
 
             if (data.success) {
                 setError('');
                 setSuccess(true);
             } else {
-                setError(data.message || 'Registration failed');
+                setError(data.message || tr('Registration failed', 'Registrazione non riuscita'));
             }
         } catch (error) {
-            setError('Could not connect to the server.');
+            setError(tr('Could not connect to the server.', 'Connessione al server non riuscita.'));
         }
     }
 
     return (
         <AuthShell
-            title="Register a new account"
+            title={tr('Register', 'Registrati')}
             alternateHref="/login"
-            alternateLabel="Already have an account? Log in here"
+            alternateLabel={tr('Already have an account? Log in', 'Hai già un account? Accedi')}
             feedback={(
                 <>
                     {error && (
@@ -118,9 +119,9 @@ function Register() {
 
                     {success && (
                         <div className="alert alert-success" role="alert">
-                            Registration successful! You can now log in with your new account.
+                            {tr('Registration successful!', 'Registrazione completata!')}
                             <br />
-                            <Link to="/login" className="alert-link">Go to Login</Link>
+                            <Link to="/login" className="alert-link">{tr('Go to Login', 'Vai al login')}</Link>
                         </div>
                     )}
                 </>
@@ -129,13 +130,12 @@ function Register() {
             <form onSubmit={handleRegister} noValidate>
                 <div className="form-outline mb-4">
                     <label className="form-label" htmlFor="login-username">
-                        Username
+                        {tr('Username', 'Nome utente')}
                     </label>
                     <input
                         type="text"
                         id="login-username"
                         className={`form-control form-control-lg ${usernameError ? 'is-invalid' : ''}`}
-                        placeholder="Username"
                         value={usernameInput}
                         onChange={(event: ChangeEvent<HTMLInputElement>) => checkUsername(event.currentTarget.value)}
                         autoFocus={true}
@@ -157,7 +157,6 @@ function Register() {
                             type={showPassword ? 'text' : 'password'}
                             id="login-password"
                             className={`form-control form-control-lg pe-5 ${passwordError ? 'is-invalid' : ''}`}
-                            placeholder="Password"
                             value={passwordInput}
                             onChange={(event: ChangeEvent<HTMLInputElement>) => checkPassword(event.currentTarget.value)}
                         />
@@ -168,7 +167,7 @@ function Register() {
                             <i
                                 className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}
                                 onClick={() => setShowPassword(!showPassword)}
-                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                aria-label={showPassword ? tr('Hide password', 'Nascondi password') : tr('Show password', 'Mostra password')}
                                 style={{ width: '1.5rem' }}
                             ></i>
                         </div>
@@ -186,7 +185,7 @@ function Register() {
                         type="submit"
                         disabled={!isUsernameValid || !isPasswordValid}
                     >
-                        Register
+                        {tr('Register', 'Registrati')}
                     </button>
                 </div>
             </form>

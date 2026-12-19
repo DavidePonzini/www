@@ -1,11 +1,10 @@
+import { language, tr } from '../authLanguage';
 import type { ChangeEvent, FormEvent } from 'react';
 import { useState } from 'react';
 import useAuth from '../hooks/useAuth';
-import { useNavigate } from 'react-router-dom';
 import AuthShell from '../components/AuthShell';
 
 function Login() {
-    const navigate = useNavigate();
     const { saveTokens } = useAuth();
 
     const [usernameInput, setUsernameInput] = useState('');
@@ -18,13 +17,15 @@ function Login() {
     const [isPasswordValid, setIsPasswordValid] = useState(false);
 
     const [error, setError] = useState('');
+    const [remember, setRemember] = useState(false);
+    const [submitting, setSubmitting] = useState(false);
 
     function checkUsername(username: string) {
         setUsernameInput(username);
 
         if (!username) {
             setIsUsernameValid(false);
-            setUsernameError('Please enter a username.');
+            setUsernameError(tr('Please enter a username.', 'Inserisci il nome utente.'));
             return;
         }
 
@@ -38,7 +39,7 @@ function Login() {
 
         if (!password) {
             setIsPasswordValid(false);
-            setPasswordError('Please enter a password.');
+            setPasswordError(tr('Please enter a password.', 'Inserisci la password.'));
             return;
         }
 
@@ -49,44 +50,48 @@ function Login() {
 
     async function handleLogin(event: FormEvent<HTMLFormElement>) {
         event.preventDefault();
+        if (submitting) return;
 
         const hasUsername = usernameInput.trim();
         const hasPassword = passwordInput.trim();
 
         if (!hasUsername || !hasPassword) {
-            setError('Please fill in both fields.');
+            setError(tr('Please fill in both fields.', 'Compila entrambi i campi.'));
             return;
         }
 
+        setSubmitting(true);
         try {
             const response = await fetch('/api/auth/login', {
                 method: 'POST',
                 headers: {
+                    'X-Language': language,
                     'Content-Type': 'application/json'
                 },
                 credentials: 'include',
-                body: JSON.stringify({ username: usernameInput, password: passwordInput })
+                body: JSON.stringify({ username: usernameInput, password: passwordInput, remember_me: remember })
             });
 
             const data = await response.json();
 
             if (data.success) {
                 setError('');
-                saveTokens();
-                navigate('/');
+                saveTokens(data);
             } else {
-                setError(data.message || 'Login failed');
+                setError(data.message || tr('Login failed', 'Accesso non riuscito'));
             }
         } catch (error) {
-            setError('Could not connect to the server.');
+            setError(tr('Could not connect to the server.', 'Connessione al server non riuscita.'));
+        } finally {
+            setSubmitting(false);
         }
     }
 
     return (
         <AuthShell
-            title="Sign into your account"
+            title={tr('Sign in', 'Accedi')}
             alternateHref="/register"
-            alternateLabel="Don't have an account? Register here"
+            alternateLabel={tr("Don't have an account? Register", 'Non hai un account? Registrati')}
             feedback={error ? (
                 <div className="alert alert-danger" role="alert">
                     {error}
@@ -96,13 +101,13 @@ function Login() {
             <form onSubmit={handleLogin} noValidate>
                 <div className="form-outline mb-4">
                     <label className="form-label" htmlFor="login-username">
-                        Username
+                        {tr('Username', 'Nome utente')}
                     </label>
                     <input
                         type="text"
                         id="login-username"
                         className={`form-control form-control-lg ${usernameError ? 'is-invalid' : ''}`}
-                        placeholder="Username"
+                        autoComplete="username"
                         value={usernameInput}
                         onChange={(event: ChangeEvent<HTMLInputElement>) => checkUsername(event.currentTarget.value)}
                         autoFocus={true}
@@ -124,7 +129,7 @@ function Login() {
                             type={showPassword ? 'text' : 'password'}
                             id="login-password"
                             className={`form-control form-control-lg pe-5 ${passwordError ? 'is-invalid' : ''}`}
-                            placeholder="Password"
+                            autoComplete="current-password"
                             value={passwordInput}
                             onChange={(event: ChangeEvent<HTMLInputElement>) => checkPassword(event.currentTarget.value)}
                         />
@@ -135,7 +140,7 @@ function Login() {
                             <i
                                 className={`fas ${showPassword ? 'fa-eye-slash' : 'fa-eye'}`}
                                 onClick={() => setShowPassword(!showPassword)}
-                                aria-label={showPassword ? 'Hide password' : 'Show password'}
+                                aria-label={showPassword ? tr('Hide password', 'Nascondi password') : tr('Show password', 'Mostra password')}
                                 style={{ width: '1.5rem' }}
                             ></i>
                         </div>
@@ -147,13 +152,18 @@ function Login() {
                     </div>
                 </div>
 
+                <label className="form-check mb-3">
+                    <input className="form-check-input" type="checkbox" checked={remember}
+                        onChange={event => setRemember(event.target.checked)} />
+                    {tr('Remember me', 'Ricordami')}
+                </label>
                 <div className="pt-1 mb-4">
                     <button
                         className="btn btn-primary btn-lg btn-block w-100"
                         type="submit"
-                        disabled={!isUsernameValid || !isPasswordValid}
+                        disabled={submitting || !isUsernameValid || !isPasswordValid}
                     >
-                        Login
+                        {tr('Login', 'Accedi')}
                     </button>
                 </div>
             </form>

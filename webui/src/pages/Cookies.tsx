@@ -17,6 +17,7 @@ function Cookies() {
                 <p>
                     When you log in, the server stores authentication tokens in HTTP-only cookies. Those cookies are
                     used only to identify your session, access protected pages, and refresh your login securely.
+                    Selecting Remember me keeps the refresh cookie for seven days. Otherwise both cookies are session cookies.
                 </p>
 
                 <h4 className="mt-4">How to manage cookies</h4>

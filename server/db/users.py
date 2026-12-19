@@ -10,7 +10,7 @@ def is_admin(username: str) -> bool:
         FROM
             {schema}.users
         WHERE
-            username = {username}
+            username = {username} AND is_active
     ''').format(
         schema=database.sql.Identifier(SCHEMA),
         username=database.sql.Placeholder('username')
@@ -35,7 +35,7 @@ def get_info(username: str) -> dict:
         FROM
             {schema}.users u
         WHERE
-            u.username = {username}
+            u.username = {username} AND u.is_active
         '''
     ).format(
         schema=database.sql.Identifier(SCHEMA),

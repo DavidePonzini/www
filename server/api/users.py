@@ -12,7 +12,7 @@ def get_user_info():
     username = get_jwt_identity()
 
     result = db.users.get_info(username)
-    if result is None:
+    if not result:
         return responses.response(False)
     
     return responses.response(True, **result)

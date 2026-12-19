@@ -1,3 +1,4 @@
+import PasswordButton from '../../components/PasswordButton';
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Form, Table } from 'react-bootstrap';
 
@@ -92,16 +93,17 @@ function AdminUsers() {
                     <tr>
                         <th>Username</th>
                         <th style={{ width: '180px' }}>Admin</th>
+                        <th>Password</th>
                     </tr>
                 </thead>
                 <tbody>
                     {loading ? (
                         <tr>
-                            <td colSpan={2}>Loading users...</td>
+                            <td colSpan={3}>Loading users...</td>
                         </tr>
                     ) : users.length === 0 ? (
                         <tr>
-                            <td colSpan={2}>No users found.</td>
+                            <td colSpan={3}>No users found.</td>
                         </tr>
                     ) : users.map((user) => {
                         const isSelf = user.username === userInfo?.username;
@@ -121,6 +123,7 @@ function AdminUsers() {
                                         onChange={() => { handleToggleAdmin(user.username, user.is_admin); }}
                                     />
                                 </td>
+                                <td>{!isSelf && <PasswordButton username={user.username} />}</td>
                             </tr>
                         );
                     })}

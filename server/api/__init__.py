@@ -2,7 +2,6 @@ from flask import Flask
 from flask_cors import CORS
 from flask_jwt_extended import JWTManager
 import os
-import dav_tools
 
 jwt = JWTManager()
 
@@ -13,11 +12,12 @@ def create_app() -> Flask:
     app = Flask(__name__)
     jwt_secret_key = os.getenv('JWT_SECRET_KEY', 'key')
     if len(jwt_secret_key.encode('utf-8')) < 32:
-        dav_tools.messages.warning('JWT_SECRET_KEY is less than 32 bytes long. Set a longer value in production.')
+        raise RuntimeError('JWT_SECRET_KEY must be at least 32 bytes long.')
 
     app.config['JWT_SECRET_KEY'] = jwt_secret_key
     app.config['MAX_CONTENT_LENGTH'] = int(os.getenv('MAX_CONTENT_LENGTH', 1024*1024*20))   # 20MB
     app.config['JWT_TOKEN_LOCATION'] = ['cookies']
+    app.config['JWT_SESSION_COOKIE'] = True
     app.config['JWT_COOKIE_SECURE'] = os.getenv('JWT_COOKIE_SECURE', 'False').lower() == 'true'
     app.config['JWT_COOKIE_SAMESITE'] = os.getenv('JWT_COOKIE_SAMESITE', 'Lax')
     app.config['JWT_ACCESS_COOKIE_PATH'] = '/api'
@@ -27,7 +27,7 @@ def create_app() -> Flask:
     # CORS(app)
     CORS(app, resources={r"/*": {"origins": "*"}}, supports_credentials=True,
      methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-     allow_headers=["Content-Type", "Authorization"])
+     allow_headers=["Content-Type", "Authorization", "X-Language"])
 
     jwt.init_app(app)
 

@@ -1,8 +1,11 @@
 '''This module handles authentication-related endpoints for the API.'''
 
-from flask import Blueprint, request, jsonify
+from jwt.exceptions import InvalidTokenError
+from flask_jwt_extended.exceptions import JWTExtendedException
+from flask import Blueprint, request, current_app
 from flask_jwt_extended import (
     create_access_token,
+    decode_token,
     create_refresh_token,
     jwt_required,
     get_jwt_identity,
@@ -18,66 +21,115 @@ from .util import responses
 bp = Blueprint('auth', __name__)
 
 
-@bp.route('/login', methods=['POST'])
-def login():
-    '''Login endpoint to authenticate users and return JWT tokens.'''
-    data = request.get_json()
-    username = data['username']
-    password = data['password']
+REFRESH_LIFETIME = timedelta(days=7)
 
-    if not db.auth.can_login(username, password):
-        return responses.response(False, message='Cannot login. Please check your username and password.')
-    
-    access_token = create_access_token(identity=username, expires_delta=timedelta(minutes=15))
-    refresh_token = create_refresh_token(identity=username, expires_delta=timedelta(days=7))
 
-    resp = responses.response(True)
-    set_access_cookies(resp, access_token)
-    set_refresh_cookies(resp, refresh_token)
+def result(success, english, italian):
+    language = request.headers.get('X-Language') or request.accept_languages.best_match(['en', 'it'])
+    return responses.response(success, message=italian if language == 'it' else english)
+
+
+def fields(*names):
+    data = request.get_json(silent=True)
+    if not isinstance(data, dict):
+        return None
+    if all(isinstance(data.get(key), str) and data[key] for key in names):
+        return data
+    return None
+
+
+def invalid_login():
+    return result(False, 'Cannot login. Please check your username and password.',
+                  'Accesso non riuscito. Controlla nome utente e password.')
+
+
+def log_event(username, event):
+    try:
+        db.auth.log_event(username, event)
+    except Exception:
+        current_app.logger.exception('Could not record authentication event')
+
+
+def session_response(username, *, remember=None):
+    info = db.users.get_info(username)
+    if not info:
+        return invalid_login()
+    resp = responses.response(True, **info)
+    token = create_access_token(identity=username, expires_delta=timedelta(minutes=15))
+    set_access_cookies(resp, token)
+    if remember is not None:
+        refresh_token = create_refresh_token(identity=username, expires_delta=REFRESH_LIFETIME)
+        max_age = int(REFRESH_LIFETIME.total_seconds()) if remember else None
+        set_refresh_cookies(resp, refresh_token, max_age=max_age)
+        log_event(username, 'LOGIN')
     return resp
 
-@bp.route('/refresh', methods=['POST'])
+
+@bp.post('/login')
+def login():
+    data = fields('username', 'password')
+    if not data or not db.auth.can_login(data['username'], data['password']):
+        return invalid_login()
+
+    return session_response(data['username'], remember=data.get('remember_me') is True)
+
+
+@bp.post('/refresh')
 @jwt_required(refresh=True)
 def refresh():
-    '''Refresh the access token using the refresh token.'''
-    current_user = get_jwt_identity()
-    access_token = create_access_token(identity=current_user, expires_delta=timedelta(minutes=15))
+    return session_response(get_jwt_identity())
 
-    resp = responses.response(True)
-    set_access_cookies(resp, access_token)
-    return resp
 
-@bp.route('/logout', methods=['POST'])
+@bp.post('/logout')
 def logout():
-    '''Clear authentication cookies.'''
-    resp = jsonify({'success': True})
+    # An expired access cookie can still identify the logout for the audit log.
+    token = request.cookies.get(current_app.config['JWT_ACCESS_COOKIE_NAME'])
+    if token:
+        try:
+            claims = decode_token(token, allow_expired=True)
+        except (InvalidTokenError, JWTExtendedException):
+            pass
+        else:
+            if claims['type'] == 'access':
+                log_event(claims['sub'], 'LOGOUT')
+    resp = responses.response(True)
     unset_jwt_cookies(resp)
     return resp
 
-@bp.route('/register', methods=['POST'])
+
+@bp.post('/register')
 def register():
-    '''Register a new user and return JWT tokens.'''
-    data = request.get_json()
-    username = data['username']
-    password = data['password']
-
-    if db.auth.user_exists(username):
-        return responses.response(False, message='Username already exists. Please choose a different username.')
-
-    if not db.auth.register_user(username, password):
-        return responses.response(False, message='Registration failed. Please try again.')
-    
+    data = fields('username', 'password')
+    if data and db.auth.user_exists(data['username']):
+        return result(False, 'Username already exists. Please choose a different username.',
+                      'Nome utente già in uso. Scegline un altro.')
+    if not data or not db.auth.register_user(data['username'], data['password']):
+        return result(False, 'Registration failed. Please try again.', 'Registrazione non riuscita. Riprova.')
     return responses.response(True)
 
-@bp.route('/change-password', methods=['POST'])
-@jwt_required()
-def reset_password():
-    '''Reset the password for the current user.'''
-    current_user = get_jwt_identity()
-    data = request.get_json()
-    new_password = data['new_password']
 
-    if not db.auth.change_password(current_user, new_password):
-        return responses.response(False, message='Failed to reset password. Please try again.')
-    
-    return responses.response(True, message='Password reset successfully.')
+@bp.post('/change-password')
+@jwt_required()
+def change_password():
+    username = get_jwt_identity()
+    data = fields('old_password', 'new_password')
+    if not data or not db.auth.can_login(username, data['old_password']):
+        return result(False, 'Old password is incorrect.', 'La password attuale non è corretta.')
+    return update_password(username, data['new_password'])
+
+
+@bp.post('/admin/change-password')
+@jwt_required()
+def admin_change_password():
+    if not db.users.is_admin(get_jwt_identity()):
+        return result(False, 'You do not have permission to perform this action.', 'Operazione non autorizzata.')
+    data = fields('username', 'new_password')
+    if not data:
+        return result(False, 'Username and new password are required.', 'Inserisci nome utente e nuova password.')
+    return update_password(data['username'], data['new_password'])
+
+
+def update_password(username, password):
+    if not db.auth.change_password(username, password):
+        return result(False, 'User does not exist.', 'Utente inesistente.')
+    return result(True, 'Password reset successfully.', 'Password aggiornata.')

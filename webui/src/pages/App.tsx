@@ -1,4 +1,4 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, Navigate } from 'react-router-dom';
 
 import Home from './Home';
 import Utilities from './utilities/Utilities';
@@ -59,12 +59,15 @@ function App() {
 
                     {isLoggedIn ? (
                         <>
+                            <Route path="login" element={<Navigate to="/" replace />} />
+                            <Route path="register" element={<Navigate to="/" replace />} />
                             {userInfo?.isAdmin && (
                                 <Route path="admin" element={<Admin />} />
                             )}
                         </>
                     ) : (
                         <>
+                            <Route path="admin" element={<Navigate to="/" replace />} />
                             <Route path="login" element={<Login />} />
                             <Route path="register" element={<Register />} />
                         </>
