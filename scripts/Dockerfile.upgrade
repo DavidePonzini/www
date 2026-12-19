@@ -1,0 +1,11 @@
+ARG OLD
+ARG NEW
+FROM postgres:${OLD} AS source
+FROM postgres:${NEW}
+ARG OLD
+COPY --from=source /usr/lib/postgresql/${OLD}/ /usr/lib/postgresql/${OLD}/
+COPY --from=source /usr/share/postgresql/${OLD}/ /usr/share/postgresql/${OLD}/
+COPY upgrade-cluster.sh /upgrade-cluster.sh
+USER postgres
+WORKDIR /tmp
+ENTRYPOINT ["bash", "/upgrade-cluster.sh"]

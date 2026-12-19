@@ -79,3 +79,9 @@ The agent must:
 4. Update `requirements.txt` whenever dependencies change.
 5. Prefer Makefile targets when available.
 6. Never use the system Python environment or global package installation.
+## Documentation
+
+Keep README.md focused on the project, setup and everyday usage. Avoid
+technical changelogs and per-change implementation notes. Use Git history
+for changes and keep detailed migration and recovery instructions beside
+the relevant scripts.

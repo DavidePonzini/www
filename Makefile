@@ -3,7 +3,7 @@ SHELL := /bin/bash
 VENV=.venv
 REQUIREMENTS_SERVER=server/requirements.txt
 
-COMPOSE_PROJECT_NAME=$(subst .,,$(notdir $(patsubst %/,%,$(CURDIR))))
+COMPOSE_PROJECT_NAME ?= $(subst .,,$(notdir $(patsubst %/,%,$(CURDIR))))
 PORT=3001
 
 ifeq ($(OS),Windows_NT)
@@ -60,3 +60,9 @@ clean:
 	rm -f server/messages.pot
 	find server/locales -name '*.mo' -delete
 
+
+.PHONY: db_upgrade
+db_upgrade: export TO := $(TO)
+db_upgrade: export FROM := $(FROM)
+db_upgrade:
+	bash scripts/db_upgrade.sh
